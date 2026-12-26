@@ -97,6 +97,7 @@ These results establish brief overlap for two HLS channels. The maximum number o
 | A list loads but video stalls | Inspect the manifest, variant, redirects, segments and key or license responses separately. Cross-origin responses must allow the player origin |
 | HTTP 450 on a key request | Check provider authorization and service availability. This status alone cannot establish a device limit |
 | DRM error | Use HTTPS, enable protected playback, check the required key system and verify that your provider accepts browser license requests |
+| Player is muted or its volume is zero | Tap **Sound on** or press **M**. A zero level returns to the last audible player volume in this session, or 50% if unavailable. Check device volume separately. |
 | Audio without video | Check the video codec and profile. For clear media, try **Auto** or **SW** on a capable device |
 | Local files fail after opening HTML from disk | Run the local HTTP server below and check the JavaScript and WASM MIME types |
 
@@ -200,7 +201,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser test serves local files through Playwright request interception. It imports a synthetic M3U, selects HLS by group and ClearKey DASH by search, and checks decoded frames, switching from ClearKey to ordinary MP4 and HW+ playback, local key storage and unexpected portal requests. The silent test pattern was generated with FFmpeg testsrc2 and packaged with Shaka Packager. The HLS segments are remuxed from the same silent sample. The public test key is for this fixture only.
+The browser test serves local files through Playwright request interception. It imports a synthetic M3U, selects HLS by group and ClearKey DASH by search, and checks decoded frames, switching from ClearKey to ordinary MP4 and HW+ playback, local key storage and unexpected portal requests. The silent test pattern was generated with FFmpeg testsrc2 and packaged with Shaka Packager. The HLS segments are remuxed from the same silent sample. A separate 440 Hz test tone checks decoded audio after unmuting from a saved volume of zero. The public test key is for this fixture only.
 
 ### Rebuild the direct engine
 

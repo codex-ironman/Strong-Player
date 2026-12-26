@@ -383,3 +383,7 @@ textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line
 .tvrow input,.tvrow select{min-width:0;flex:1;height:44px;border-radius:12px;color:var(--text);background:var(--bg);border:1px solid var(--line);padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text}
 .tv .list{max-height:48vh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
 .tv .item{flex-shrink:0}
+
+#sound-on{display:none;position:absolute;left:calc(14px + var(--sl));bottom:calc(16px + var(--sb));background:rgba(18,18,23,.92);color:white}
+#app[data-phase=ready]:not(.locked,.home,.only,.sheet) #sound-on.on{display:flex}
+#app[data-ui=on] #sound-on{bottom:calc(var(--both,96px) + 14px)}

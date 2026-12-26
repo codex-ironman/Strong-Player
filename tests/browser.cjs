@@ -114,6 +114,34 @@ test.mpd`});
     console.log('Swipe and wheel checks passed with and without a mock system host');
     await page.setInputFiles('input[type=file][multiple]', path.join(__dirname,'fixture/plain.mp4'));
     await playing('hw+');
+    // Start with the legacy saved state that left touch devices silent.
+    await page.evaluate(() => localStorage.setItem('strong.player.v1', JSON.stringify({volume:0,muted:true})));
+    await page.reload();
+    await page.waitForFunction(() => window.strong?.open !== undefined);
+    await page.evaluate(u => strong.open({url:u, force:'hw', id:'tone', title:'Audio check'}),base+'/fixture/audio-check.mp4');
+    await playing('hw');
+    await page.click('#sound-on');
+    assert.deepEqual(await page.evaluate(() => [strong.player.video.muted,strong.player.video.volume]),[false,0.5]);
+    await page.evaluate(async () => {
+      const context = new AudioContext();
+      const meter = context.createAnalyser();
+      context.createMediaElementSource(strong.player.video).connect(meter);
+      await context.resume();
+      window.hasTone = () => {
+        const samples = new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(samples);
+        return samples.some(x=>Math.abs(x)>0.001);
+      };
+    });
+    await page.waitForFunction(() => window.hasTone(),null,{timeout:3500});
+    await page.evaluate(() => { strong.player.setVolume(0.32); strong.player.setVolume(0); });
+    await page.keyboard.press('m');
+    assert.deepEqual(await page.evaluate(() => [strong.player.video.muted,strong.player.video.volume]),[false,0.32]);
+    await page.keyboard.press('m');
+    await page.click('#sound-on');
+    assert.equal(await page.evaluate(()=>strong.player.video.volume),0.32);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('strong.player.v1')).volume === 0.32);
+    console.log('Unmute restored decoded audio and saved the previous nonzero volume');
     assert.deepEqual(api,[]);
     assert.deepEqual(errors,[]);
   } finally {

@@ -544,14 +544,28 @@ export class Player extends Emitter {
   /** 0 .. 2, above 1 is boost */
   setVolume(x, quiet) {
     x = clamp(x, 0, 2);
-    if (x > 0 && this.video.muted) this.setMuted(false);
+    if (this.canVolume && x === 0 && this.video.volume > 0) this.lastAudible = this.video.volume;
     const v = Math.min(1, x), b = Math.max(1, x);
     if (this.canVolume) { this.video.volume = v; this.prefs.set('volume', v, true); }
     if (Math.abs(this.prefs.get('boost') - b) > 0.001) { this.prefs.set('boost', Math.round(b * 100) / 100, true); this.applySound(); }
-    if (!quiet) this.emit('volume');
+    if (x > 0 && this.video.muted) this.setMuted(false);
+    else if (!quiet) this.emit('volume');
   }
   volume() { return (this.canVolume ? this.video.volume : 1) * Math.max(1, this.prefs.get('boost')); }
-  setMuted(m) { this.video.muted = m; this.prefs.set('muted', m, true); this.emit('volume'); }
+  get silent() { return this.video.muted || this.volume() <= 0; }
+  toggleMute() { this.setMuted(!this.silent); }
+  setMuted(m) {
+    // Clearing the mute flag alone cannot restore a zero media volume.
+    if (!m && this.canVolume && this.video.volume === 0) {
+      const level = this.lastAudible || 0.5;
+      this.video.volume = level;
+      this.prefs.set('volume', level, true);
+    }
+    this.video.muted = m;
+    this.prefs.set('muted', m, true);
+    if (!m && this.sound) this.sound.resume();
+    this.emit('volume');
+  }
   setAudioDelay(s) {
     s = clamp(Math.round(s * 100) / 100, -10, 10);
     this.audioDelay = s;
@@ -753,6 +767,7 @@ export class Player extends Emitter {
     const P = this.prefs, v = this.video;
     if (this.canVolume) v.volume = P.get('volume');
     v.muted = P.get('muted');
+    this.emit('volume');
     this.setRate(this.rate);
     this.soundKey = JSON.stringify(this.engineAudio());
     if (this.sound) this.applySound();

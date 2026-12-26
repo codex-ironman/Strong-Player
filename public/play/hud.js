@@ -107,7 +107,7 @@ export class Hud extends Emitter {
       this.bot = h('div.bot', null, this.big, h('div.bar', null, this.tNow, this.seekEl, this.tEnd),
         h('div.ctl', null,
           h('div.l', null, this.btn('lock', () => this.lock(true), 'x1'), this.btn('prev', () => this.prev(), 'p2'), this.btn('play', play, 'p2'), this.btn('next', () => this.next(), 'p2'),
-            h('div.volbox.x1', null, this.btn('vol', () => P.setMuted(!P.video.muted)), vol), this.t2),
+            h('div.volbox.x1', null, this.btn('vol', () => P.toggleMute()), vol), this.t2),
           h('div.r', null, this.btn('audio', open('audio'), 'x1'), this.btn('subs', open('subs'), 'x1'), this.btn('video', open('video'), 'x'),
             this.speedB = this.btn('speed', open('speed'), 'x1'), this.btn('fit', () => this.nextFit(), 'x1'), this.btn('rotate', () => this.rotate(), 'x1'), this.btn('full', () => this.full(), 'fl')))));
     this.speedB.append(h('em'));
@@ -119,10 +119,11 @@ export class Hud extends Emitter {
     this.gestEl = h('div', { id: 'gest' }, h('span.gi'), h('div.gb', null, h('i')), h('b'));
     this.chip = h('button', { id: 'chip', onclick: () => { const c = this.chip._c; if (c) { P.seek(c.e); this.chip.classList.remove('on'); } } });
     this.err = h('div', { id: 'err' });
+    this.unmute = h('button.btn', { id: 'sound-on', onclick: () => P.setMuted(false) }, ic('vol'), 'Sound on');
     this.tapB = h('button', { id: 'tap', 'aria-label': 'Play', onclick: () => { this.app.dataset.tap = ''; P.play(); } }, ic('play'), h('span', null, 'Tap to play'));
     this.splitEl = h('div', { id: 'split' }, h('span.a', null, 'With effects'), h('span.b', null, 'Original'), h('i'));
     this.statEl = h('div', { id: 'stat' });
-    this.app.append(this.touch, this.splitEl, this.spin, this.cover, this.hudEl, this.flashEl, this.chip, this.tapB, this.gestEl, this.lockB, this.statEl, this.err, this.toastEl);
+    this.app.append(this.touch, this.splitEl, this.spin, this.cover, this.hudEl, this.flashEl, this.chip, this.unmute, this.tapB, this.gestEl, this.lockB, this.statEl, this.err, this.toastEl);
   }
 
   /* ------------------------------------------------------------ seek bar */
@@ -323,6 +324,7 @@ export class Hud extends Emitter {
   }
   volume() {
     const P = this.player, v = P.video.muted ? 0 : P.volume();
+    this.unmute.classList.toggle('on', P.silent);
     this.volIn.value = v;
     this.volIn.style.setProperty('--b', v / 2 * 100 + '%');
     this.volIn.classList.toggle('hot', v > 1.01);

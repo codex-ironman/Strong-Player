@@ -221,7 +221,7 @@ export class Gestures {
     const map = {
       ' ': () => { P.toggle(); u.flash(P.paused ? 'pause' : 'play'); }, k: () => map[' '](), Enter: () => map[' '](), MediaPlayPause: () => map[' '](),
       ArrowLeft: () => go(-step), ArrowRight: () => go(step), j: () => go(-step), l: () => go(step),
-      ArrowUp: () => this.loud(0.05), ArrowDown: () => this.loud(-0.05), m: () => { P.setMuted(!P.video.muted); say(P.video.muted ? 'Sound off' : 'Sound on', P.video.muted ? 'mute' : 'vol'); },
+      ArrowUp: () => this.loud(0.05), ArrowDown: () => this.loud(-0.05), m: () => { P.toggleMute(); say(P.video.muted ? 'Sound off' : 'Sound on', P.video.muted ? 'mute' : 'vol'); },
       f: () => u.full(), Escape: () => { if (u.panels.name) u.panels.close(); else if (u.isFull()) u.full(false); else u.back(); }, Backspace: () => u.back(), GoBack: () => u.back(),
       a: () => this.cycleAudio(), v: () => this.cycleSubs(), c: () => { if (P.subs.sel) { this.lastSub = P.subs.sel.id; P.setSub(null); say('Subtitles off', 'subs'); } else if (this.lastSub) { P.setSub(this.lastSub); say('Subtitles on', 'subs'); } else this.cycleSubs(); },
       z: () => u.nextFit(), '+': () => P.setZoom(P.zoom + 0.1), '=': () => P.setZoom(P.zoom + 0.1), '-': () => P.setZoom(P.zoom - 0.1),
