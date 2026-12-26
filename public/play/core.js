@@ -623,7 +623,7 @@ export class Player extends Emitter {
   painterOptions() {
     const P = this.prefs, vs = this.vinfo() || {}, sdr = P.get('hdrMode') === 'sdr' && this.isHdr;
     return {
-      brightness: clamp(P.get('brightness') + (this.extraBright || 0), -1, 1), contrast: P.get('contrast'), saturation: P.get('saturation'), gamma: P.get('gamma'), warmth: P.get('warmth'),
+      brightness: clamp(P.get('brightness'), -1, 1), contrast: P.get('contrast'), saturation: P.get('saturation'), gamma: P.get('gamma'), warmth: P.get('warmth'),
       night: P.get('night'), enhance: P.get('enhance') ? P.get('enhanceK') : 0, upscale: P.get('upscale'), sharpen: P.get('sharpen'), deband: P.get('deband'),
       smooth: P.get('smooth') && !this.noSmooth, hdr: P.get('hdrMode') === 'look' ? P.get('hdrLook') || 0.8 : 0, compare: this.compare, split: this.split,
       vr: P.get('vr'), stereo: P.get('stereo'), fov: P.get('fov'), yaw: this.view.yaw, pitch: this.view.pitch, roll: this.view.roll,

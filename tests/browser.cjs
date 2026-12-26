@@ -76,6 +76,42 @@ test.mpd`});
     assert.equal(await page.evaluate(k => JSON.stringify(localStorage).includes(k),key.split(':')[1]),false);
     await page.evaluate(u => strong.open({url:u,force:'hw',id:'plain',title:'plain'}),base+'/fixture/plain.mp4');
     await playing('hw');
+    const gestureCheck = await page.evaluate(() => {
+      const {hud, player, prefs} = strong;
+      const surface = hud.touch;
+      const snapshot = () => [player.video.style.filter, player.video.volume, player.video.muted,
+        prefs.get('boost'), prefs.get('brightness'), !!document.querySelector('#dim')];
+      const swipe = (x, direction) => {
+        for (const [name,dy] of [['pointerdown',0], ['pointermove',24], ['pointermove',125], ['pointerup',125]]) {
+          surface.dispatchEvent(new PointerEvent(name,{pointerId:9,pointerType:'touch',
+            clientX:x, clientY:400 + direction*dy, bubbles:true}));
+        }
+      };
+      const wheel = (x,dy) => surface.dispatchEvent(new WheelEvent('wheel',{
+        clientX:x,clientY:400,deltaY:dy,cancelable:true,bubbles:true}));
+      const before = snapshot();
+      swipe(85,1);
+      swipe(305,1);
+      wheel(85,-120);
+      wheel(305,120);
+      const web = snapshot();
+      const calls = [];
+      strong.systemControls = { adjust(k,d) { calls.push([k,Math.sign(d)]); return true; } };
+      swipe(85,-1);
+      swipe(305,1);
+      wheel(85,120);
+      wheel(305,-120);
+      delete strong.systemControls;
+      return {before,web,after:snapshot(),calls};
+    });
+    assert.equal(gestureCheck.before.at(-1),false);
+    assert.deepEqual(gestureCheck.web,gestureCheck.before);
+    assert.deepEqual(gestureCheck.after,gestureCheck.before);
+    assert.deepEqual(gestureCheck.calls,[
+      ['brightness',1],['brightness',1],['volume',-1],['volume',-1],
+      ['brightness',-1],['volume',1]
+    ]);
+    console.log('Swipe and wheel checks passed with and without a mock system host');
     await page.setInputFiles('input[type=file][multiple]', path.join(__dirname,'fixture/plain.mp4'));
     await playing('hw+');
     assert.deepEqual(api,[]);

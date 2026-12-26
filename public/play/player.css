@@ -17,12 +17,11 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 #app[data-ui=off][data-play=yes] #touch{cursor:none}
 
 /* ------------------------------------------------ picture */
-#stage,#touch,#hud,#cover,#dim{position:absolute;inset:0}
+#stage,#touch,#hud,#cover{position:absolute;inset:0}
 #stage{overflow:hidden}
 #stage>video,#stage>canvas{position:absolute;object-fit:fill}
 #v{background:#000}
 #gl,#pic{display:none;pointer-events:none}
-#dim{background:#000;opacity:0;pointer-events:none}
 #ass,#subs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .asscanvas{position:absolute}
 .JASSUB{position:absolute}

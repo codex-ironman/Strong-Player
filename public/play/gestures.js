@@ -71,8 +71,14 @@ export class Gestures {
       else if (P.zoom > 1.01) this.mode = 'pan';
       else if (this.mouse || !this.g('gestures') || this.edge || P.phase !== 'ready') this.mode = 'none';
       else if (Math.abs(X) > Math.abs(Y) * 1.2) { this.mode = this.g('swipeSeek') && P.duration() > 0 ? 'seek' : 'none'; this.from = P.time(); this.to = this.from; }
-      else if (a.x0 < W / 2) { this.mode = this.g('swipeBright') ? 'bright' : 'none'; this.v0 = u.dim; }
-      else { this.mode = this.g('swipeVolume') ? 'vol' : 'none'; this.v0 = P.video.muted ? 0 : P.volume(); if (this.mode === 'vol' && !P.canVolume) { this.mode = 'none'; u.meter('vol', null, 'Use the volume buttons of your phone'); } }
+      else {
+        this.mode = 'none';
+        const control = this.side(a.x0 < W / 2);
+        if (control && this.adjustDevice(control, -Y / (H * 0.75))) {
+          this.mode = 'device';
+          this.control = control;
+        }
+      }
       a.x0 = p.x; a.y0 = p.y;
       return;
     }
@@ -97,15 +103,29 @@ export class Gestures {
       const df = this.to - this.from;
       u.dragTo = this.to; u.time(); u.app.dataset.ui = 'on';
       u.meter(df < 0 ? 'rew' : 'fwd', null, `${fmtTime(this.to)}   ${df < 0 ? '−' : '+'}${fmtTime(Math.abs(df))}`);
-    } else if (this.mode === 'bright') {
-      u.setDim(clamp(this.v0 - Y / (H * 0.75) * 1.6, -1, 1));
-      u.meter('sun', u.dim + 1, Math.round((u.dim + 1) * 50) + '%', 2);
-    } else if (this.mode === 'vol') {
-      let v = clamp(this.v0 - Y / (H * 0.75) * 1.5, 0, 2);
-      if (Math.abs(v - 1) < 0.05) v = 1;
-      P.setVolume(v);
-      u.meter(v > 0 ? 'vol' : 'mute', v, Math.round(v * 100) + '%', 2);
+    } else if (this.mode === 'device' && P.phase === 'ready' && dy) {
+      if (!this.adjustDevice(this.control, -dy / (H * 0.75))) this.mode = 'none';
     }
+  }
+  side(left) {
+    if (!this.g('gestures') || !this.g(left ? 'swipeBright' : 'swipeVolume')) return null;
+    return left ? 'brightness' : 'volume';
+  }
+  deviceControls() {
+    return this.u.host?.systemControls || window.strong?.systemControls;
+  }
+  adjustDevice(control, delta) {
+    // Only a native host can change the device. Never emulate this with a media effect.
+    try {
+      if (this.deviceControls()?.adjust(control, clamp(delta, -1, 1)) === true) return true;
+    } catch { /* The host may deny device access. */ }
+    const left = control === 'brightness';
+    if (this.hint !== control || performance.now() - this.hintedAt > 4000) {
+      this.u.meter(left ? 'sun' : 'vol', null, left ? 'Use system brightness controls' : 'Use device volume buttons');
+      this.hint = control;
+      this.hintedAt = performance.now();
+    }
+    return false;
   }
   up(e, ok) {
     const a = this.f.get(e.pointerId), u = this.u, P = this.p;
@@ -166,7 +186,7 @@ export class Gestures {
     this.st = setTimeout(() => { this.sum = 0; }, 720);
   }
   wheel(e) {
-    if (e.target.closest('#sheet')) return;
+    if (this.p.phase !== 'ready' || e.target.closest('#sheet, #home, input, textarea, select')) return;
     e.preventDefault();
     const u = this.u, P = this.p;
     if (u.locked) return;
@@ -174,8 +194,8 @@ export class Gestures {
     if (this.vr()) { u.prefs.set('fov', clamp(this.g('fov') + d * 0.06, 30, 140)); return; }
     if (e.ctrlKey) { P.setZoom(clamp(P.zoom * Math.exp(-d * 0.006), 0.5, 6)); u.meter('fit', null, Math.round(P.zoom * 100) + '%'); return; }
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    this.loud(-d / 120 * 0.05);
-    u.show();
+    const control = this.side(u.pt(e).x < this.size().W / 2);
+    if (control && d) this.adjustDevice(control, -d / 120 * 0.05);
   }
   loud(d) {
     const P = this.p;

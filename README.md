@@ -129,7 +129,11 @@ Use **Player settings** to change the layout, gestures, preferred languages, sub
 
 ### Controls and preferences
 
-Choose Modern, Classic, Cinema, Minimal, Compact, Big, One hand or Floating under **Player settings**. Touch controls include double-tap seeking, swipe volume and brightness, and long-press speed. The default language order is Hindi then English for audio and English then Hindi for subtitles.
+Vertical swipes and mouse-wheel scrolling over video target **device controls only**. The left half requests screen brightness and the right half requests system media volume. A normal browser has no direct access to these settings. In that case, the player shows a device-control hint and leaves the picture, mute state and player volume unchanged. The separate picture settings, volume slider and keyboard controls still adjust the player.
+
+An optional native host can supply `strongHost.systemControls` on the embedding frame or `window.strong.systemControls` after initialization. Its synchronous `adjust(control, delta)` method receives `brightness` or `volume` and a signed fraction of full scale per movement. Return `true` only when the host accepts the adjustment. The native host must handle device permissions and limits. The browser tests use a simulated host.
+
+Choose Modern, Classic, Cinema, Minimal, Compact, Big, One hand or Floating under **Player settings**. Touch controls include double-tap seeking, horizontal swipe seeking and long-press speed. The default language order is Hindi then English for audio and English then Hindi for subtitles.
 
 | Keys | Action |
 | --- | --- |

@@ -47,7 +47,7 @@ export function scene(app) {
   video.setAttribute('webkit-playsinline', '');
   video.setAttribute('x-webkit-airplay', 'allow');
   const d = { video, gl: h('canvas', { id: 'gl' }), pic: h('canvas', { id: 'pic' }), assBox: h('div', { id: 'ass' }), subBox: h('div', { id: 'subs' }) };
-  d.stage = h('div', { id: 'stage' }, video, d.gl, h('div', { id: 'dim' }), d.pic, d.assBox, d.subBox);
+  d.stage = h('div', { id: 'stage' }, video, d.gl, d.pic, d.assBox, d.subBox);
   app.append(d.stage);
   return d;
 }
@@ -59,7 +59,6 @@ export class Hud extends Emitter {
     this.host = null;
     this.queue = [];
     this.qi = -1;
-    this.dim = 0;
     this.b = {};
     this.build();
     this.panels = new Panels(this);
@@ -511,13 +510,6 @@ export class Hud extends Emitter {
     return this.rot ? { x: e.clientY - r.top, y: r.right - e.clientX } : { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   frac(e, el) { const r = el.getBoundingClientRect(); return this.rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; }
-  setDim(x) {                                        // -1 dark ... +1 bright
-    this.dim = clamp(x, -1, 1);
-    document.getElementById('dim').style.opacity = this.dim < 0 ? -this.dim * 0.88 : 0;
-    this.player.extraBright = Math.max(0, this.dim) * 0.5;
-    this.player.applyVideo();
-  }
-
   /* ------------------------------------------------------------ compare line */
   split() {
     const P = this.player, on = P.compare && P.fxOn && P.rect;
