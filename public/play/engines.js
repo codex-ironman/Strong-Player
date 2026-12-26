@@ -358,8 +358,8 @@ export class DrmEngine extends Base {
         if (this.info && e.detail.severity === 2) this.emit('fatal', this.failure(e.detail));
       });
       const path = new URL(url).pathname;
-      await p.load(url, start || null, /\.mpd$/i.test(path) ? 'application/dash+xml' :
-        /\.m3u8$/i.test(path) ? 'application/x-mpegurl' : undefined);
+      await p.load(url, start || null, this.o.mime || (/\.mpd$/i.test(path) ? 'application/dash+xml' :
+        /\.m3u8$/i.test(path) ? 'application/x-mpegurl' : undefined));
       if (this.dead) return;
       this.listen(p, 'variantchanged', () => this.update());
       this.listen(p, 'adaptation', () => this.update());

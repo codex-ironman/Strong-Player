@@ -1,3 +1,4 @@
+import { directory } from './iptv.js';
 import { source } from './drm.js';
 /* main.js - starts the player: inside Stremio, or alone on its own page */
 import { Prefs, memory } from './prefs.js';
@@ -124,9 +125,17 @@ const nice = (n) => n.replace(/\.(mkv|mp4|avi|webm|mov|ts|m2ts|flv|wmv|m3u8|mpd|
 const idOf = (u) => { try { const x = new URL(u); return x.host + x.pathname; } catch (e) { return u; } };
 
 function alone() {
-  const inp = h('input', { type: 'url', placeholder: 'Paste a video link', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Video link' });
-  const file = h('input', { type: 'file', multiple: true, accept: 'video/*,audio/*,.mkv,.avi,.ts,.m2ts,.flv,.wmv,.rmvb,.vob,.mpg,.webm,.mp4,.mov,.3gp,.ogv,.srt,.ass', style: { display: 'none' }, onchange: () => { files([...file.files]); file.value = ''; } });
+  const inp = h('input', { type: 'url', placeholder: 'Paste video or M3U link', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Video link' });
+  const file = h('input', { type: 'file', multiple: true, accept: 'video/*,audio/*,.mkv,.avi,.ts,.m2ts,.flv,.wmv,.rmvb,.vob,.mpg,.webm,.mp4,.mov,.3gp,.ogv,.srt,.ass,.m3u,.m3u8', style: { display: 'none' }, onchange: () => { files([...file.files]); file.value = ''; } });
   const rec = h('div.rec');
+  const tv = h('div.tv');
+  const loadTV = directory(tv, go, u => typeof u === 'string' ? link(u,false,true) : files([u],true));
+  function playlist(u) {
+    if (!/^https?:\/\//i.test(u)) return hud.toast('Paste an M3U URL first');
+    inp.value = '';
+    if (!app.classList.contains('home')) home();
+    loadTV(u);
+  }
   const license = h('input', {type:'password', autocomplete:'off', hidden:true, 'aria-label':'DRM license'});
   const scheme = h('select', {'aria-label':'DRM system', onchange: () => {
     license.hidden = !scheme.value;
@@ -136,7 +145,7 @@ function alone() {
   const options = h('details.drm', null, h('summary',null,'DRM settings'), scheme, license,
     h('small',null,'For protected DASH or HLS links. Use your provider’s license. ClearKey accepts comma-separated KID:KEY pairs. Settings apply to one stream.'));
   const form = h('form.lk', { onsubmit: (e) => { e.preventDefault(); if (inp.value.trim()) link(inp.value.trim(), true); } }, inp, h('button.btn.main', { type: 'submit' }, ic('play'), h('span', null, 'Play')));
-  const page = h('div', { id: 'home' }, h('div.hbox', null, h('div.logo', null, h('img', { src: 'icon.svg', alt: '' }), h('div', null, h('b', null, 'Strong Player'), h('small', null, 'Plays every kind of video, straight from the source'))), form, options,
+  const page = h('div', { id: 'home' }, h('div.hbox', null, h('div.logo', null, h('img', { src: 'icon.svg', alt: '' }), h('div', null, h('b', null, 'Strong Player'), h('small', null, 'Plays every kind of video, straight from the source'))), form, h('button.btn', {onclick:()=>playlist(inp.value.trim())}, ic('list'), 'Open IPTV playlist'), tv, options,
     h('div.two', null, btn('Open files', 'file', () => file.click()), btn('Paste', 'link', async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) { inp.value = t; link(t); } } catch (e) { inp.focus(); hud.toast('Please paste into the box'); } })), file, rec, h('div.hl', null, !player.noServer && h('a', { href: '/' }, 'Stremio'), h('a', { href: '/admin/', hidden: !prefs.admin, id: 'panel' }, 'Control panel'), h('button', { onclick: () => { hud.panels.open('settings'); } }, 'Player settings'))));
   app.append(page);
   const draw = () => {
@@ -146,9 +155,11 @@ function alone() {
   const home = () => { player.close(); hud.queue = []; hud.panels.close(); app.classList.add('home'); app.dataset.ui = 'off'; history.replaceState(null, '', homePath); document.title = 'Strong Player'; draw(); };
 
   const yt = (u) => (/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(u) || [])[1];
-  function link(u, manual = false) {
+  function link(u, manual = false, single = false) {
     if (/^magnet:/i.test(u)) return hud.toast('Please open torrents with an addon in Stremio');
     if (!/^https?:\/\//i.test(u)) { if (/^[\w-]+(\.[\w-]+)+/.test(u)) u = 'https://' + u; else return hud.toast('This is not a link'); }
+    if (!single && !(manual && scheme.value) && !/\|drm/i.test(u) &&
+      (/\.m3u(?:[?#]|$)/i.test(u) || /[?&](type|output)=m3u(?:_plus)?(?:&|$)/i.test(u))) return playlist(u);
     let parsed;
     try { parsed = source({url:u}, manual ? scheme.value : '', manual ? license.value.trim() : ''); }
     catch (error) { return hud.toast(error.message); }
@@ -169,7 +180,11 @@ function alone() {
     app.classList.remove('home');
     app.append(x);
   }
-  async function files(fs) {
+  async function files(fs, single = false) {
+    if (!single && fs.length === 1 && /\.m3u8?$/i.test(fs[0].name)) {
+      if (!app.classList.contains('home')) home();
+      return loadTV(fs[0]);
+    }
     const subs = fs.filter((f) => /\.(srt|vtt|ass|ssa|sub|smi|ttml)$/i.test(f.name)), vids = fs.filter((f) => !subs.includes(f));
     if (!vids.length) { if (player.src) for (const f of subs) player.setSub(player.subs.addFile(f.name, await f.arrayBuffer())); else hud.toast('Please choose a video too'); return; }
     vids.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -185,10 +200,10 @@ function alone() {
     if (!s) return;
     app.classList.remove('home');
     const m = memory.get(s.id);
-    if (s.url && !s.drm && !/drmlicense=/i.test(s.url)) recent.add({ url: s.url, id: s.id, name: s.name, title: s.title, sub: s.sub, poster: s.poster, headers: s.headers });
+    if (s.url && !s.iptv && !s.drm && !/drmlicense=/i.test(s.url)) recent.add({ url: s.url, id: s.id, name: s.name, title: s.title, sub: s.sub, poster: s.poster, headers: s.headers });
     await Promise.race([synced, new Promise((r) => setTimeout(r, 1200))]);
     if (prefs.get('hudTime')) hud.nav();
-    player.open(Object.assign(s, { start: s.start != null ? s.start : prefs.get('resume') && m.pos > 5 ? m.pos : 0 }));
+    player.open(Object.assign(s, { start: s.iptv ? 0 : s.start != null ? s.start : prefs.get('resume') && m.pos > 5 ? m.pos : 0 }));
     s.start = null;
   }
   keepPlace();

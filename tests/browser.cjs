@@ -18,6 +18,16 @@ const manifest = base + '/fixture/test.mpd';
       const url = new URL(route.request().url());
       if (url.origin !== base) return route.abort();
       const name = url.pathname;
+      if (name === '/fixture/list.m3u') {
+        return route.fulfill({contentType:'audio/x-mpegurl',body:`#EXTM3U
+#EXTINF:-1 group-title="News",Test News
+news.m3u8
+#EXTINF:-1 group-title="Movies",Protected sample
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=${key}
+test.mpd`});
+      }
       if (name === '/license') {
         issued = true;
         const [kid,k] = key.split(':').map(x => Buffer.from(x,'hex').toString('base64url'));
@@ -37,6 +47,21 @@ const manifest = base + '/fixture/test.mpd';
       console.log('Decoded frames using', kind);
     }
     await page.goto(base + '/');
+    await page.fill('.lk input',base+'/fixture/list.m3u');
+    await page.click('.lk button');
+    await page.waitForSelector('.tv .item');
+    assert.equal(await page.locator('.tv .item').count(),2);
+    await page.selectOption('.tv select','News');
+    await page.click('.tv .item');
+    await playing('hls');
+    await page.evaluate(()=>strong.hud.emit('back'));
+    await page.selectOption('.tv select','');
+    await page.fill('.tv input','Protected');
+    await page.click('.tv .item');
+    await playing('drm');
+    await page.evaluate(()=>strong.hud.emit('back'));
+    assert.equal(await page.evaluate(()=>localStorage.getItem('strong.recent.v1')),null);
+    await page.click('.tv .btn');
     await page.click('.drm summary');
     await page.selectOption('[aria-label="DRM system"]','clearkey');
     await page.fill('[aria-label="DRM license"]',key);

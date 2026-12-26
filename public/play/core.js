@@ -246,7 +246,7 @@ export class Player extends Emitter {
     const only = !!src.headers || mixed || !!src.relayOnly || (h && h !== location.host && hosts.has(h));
     const base = { url: src.url, file: src.file, relayUrl: src.file || this.noServer ? null : this.relayer(src), relayOnly: only && !this.noServer, start: t, headers: src.headers };
     let e;
-    if (kind === 'drm') e = new DrmEngine(this.video, { url:src.url, drm:src.drm, start:t });
+    if (kind === 'drm') e = new DrmEngine(this.video, { url:src.url, drm:src.drm, mime:src.mime, start:t });
     else if (kind === 'hw+' || kind === 'sw') {
       e = new DirectEngine(this.video, Object.assign(base, {
         mode: kind === 'sw' ? 'sw' : 'auto', build: q.get('build') || undefined, noDv: !P.get('dolbyVision') || !!src.noDv,
