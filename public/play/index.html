@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>Strong Player</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="player.css">
+<link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="prefs.js">
+<link rel="modulepreload" href="core.js">
+<link rel="modulepreload" href="hud.js">
+<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="engine/util.js">
+<link rel="modulepreload" href="cast.js">
+<link rel="modulepreload" href="engine/direct.js">
+<link rel="modulepreload" href="engine/soft.js">
+<link rel="modulepreload" href="engine/gl.js">
+<link rel="modulepreload" href="engines.js">
+<link rel="modulepreload" href="subs.js">
+<link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="panels.js">
+<link rel="modulepreload" href="gestures.js">
+<link rel="modulepreload" href="conf.js">
+</head>
+<body>
+<div id="app" data-layout="modern" data-ui="on" data-phase="idle"></div>
+<noscript>Please turn on JavaScript.</noscript>
+<script>
+/* very old browsers cannot read the player files: say so instead of a black page */
+window.addEventListener('error', function (e) { if (!window.strong && !document.getElementById('old') && (!e.target || e.target === window || e.target.tagName === 'SCRIPT')) { var d = document.createElement('p'); d.id = 'old'; d.style.cssText = 'position:fixed;top:40%;left:8%;right:8%;text-align:center;color:#ccc;font:16px sans-serif'; d.textContent = 'This browser is too old for the player. Please update it, or use the normal player.'; document.body.appendChild(d); if (window.console) console.log(e.message); } }, true);
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+.env*
+*.br
+*.gz
+*.log
+wasm/build-*/
+wasm/emcache/
+wasm/ff*/
+wasm/obj/
+wasm/out/
+wasm/src/
+wasm/use-small
